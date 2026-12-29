@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "TabNews IA",
-  description: "TabNews com IA",
+  title: "TabNews IA - Em Construção",
+  description: "TabNews reconstruindo com IA",
 };
 
 export default function RootLayout({
