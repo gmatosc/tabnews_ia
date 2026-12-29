@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import styles from './page.module.css';
 
@@ -12,6 +12,8 @@ const Confetti = dynamic(() => import('react-confetti'), {
 const GRID_WIDTH = 10;
 const GRID_HEIGHT = 20;
 const CELL_SIZE = 20;
+const PLAYER_GRID = `${GRID_WIDTH}x${GRID_HEIGHT}`;
+const ENEMY_GRID = `${GRID_WIDTH}x${GRID_HEIGHT}`;
 
 const TETRIS_PIECES = [
   { shape: [[1, 1, 1, 1]], color: '#00f0f1' }, // I
@@ -30,22 +32,92 @@ interface Piece {
   color: string;
 }
 
+interface GameState {
+  grid: string[][];
+  currentPiece: Piece | null;
+  score: number;
+  gameOver: boolean;
+  gameRunning: boolean;
+  lines: number;
+}
+
+// Utility function to rotate a piece
+const rotatePiece = (shape: number[][]): number[][] => {
+  const n = shape.length;
+  const rotated = Array(shape[0].length)
+    .fill(null)
+    .map(() => Array(n).fill(0));
+  
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < shape[i].length; j++) {
+      rotated[j][n - 1 - i] = shape[i][j];
+    }
+  }
+  
+  return rotated;
+};
+
+// Enemy AI for opponent
+class TetrisAI {
+  private difficulty: number; // 0-1
+  
+  constructor(difficulty: number = 0.5) {
+    this.difficulty = Math.min(Math.max(difficulty, 0), 1);
+  }
+
+  makeMove(): 'left' | 'right' | 'rotate' | 'down' | 'none' {
+    const random = Math.random();
+    
+    // Easier: more random, less strategic
+    if (random < this.difficulty * 0.3) {
+      return 'left';
+    } else if (random < this.difficulty * 0.6) {
+      return 'right';
+    } else if (random < this.difficulty * 0.8) {
+      return 'rotate';
+    } else if (random < this.difficulty) {
+      return 'down';
+    }
+    
+    return 'none';
+  }
+}
+
 export default function Home() {
   const [windowSize, setWindowSize] = useState({ width: 0, height: 0 });
-  const [grid, setGrid] = useState<string[][]>(
-    Array(GRID_HEIGHT).fill(null).map(() => Array(GRID_WIDTH).fill(''))
-  );
-  const [currentPiece, setCurrentPiece] = useState<Piece | null>(null);
-  const [score, setScore] = useState(0);
-  const [gameOver, setGameOver] = useState(false);
-  const gameLoopRef = useRef<NodeJS.Timeout | undefined>(undefined);
-  const [gameRunning, setGameRunning] = useState(true);
+  
+  // Player state
+  const [playerGame, setPlayerGame] = useState<GameState>({
+    grid: Array(GRID_HEIGHT).fill(null).map(() => Array(GRID_WIDTH).fill('')),
+    currentPiece: null,
+    score: 0,
+    gameOver: false,
+    gameRunning: true,
+    lines: 0,
+  });
 
-  // Store game state in ref to avoid closure issues
-  const gameStateRef = useRef({ currentPiece, gameRunning, grid });
-  useEffect(() => {
-    gameStateRef.current = { currentPiece, gameRunning, grid };
-  }, [currentPiece, gameRunning, grid]);
+  // Enemy state
+  const [enemyGame, setEnemyGame] = useState<GameState>({
+    grid: Array(GRID_HEIGHT).fill(null).map(() => Array(GRID_WIDTH).fill('')),
+    currentPiece: null,
+    score: 0,
+    gameOver: false,
+    gameRunning: true,
+    lines: 0,
+  });
+
+  const gameStateRef = useRef({
+    playerCurrentPiece: playerGame.currentPiece,
+    playerGameRunning: playerGame.gameRunning,
+    playerGrid: playerGame.grid,
+    enemyCurrentPiece: enemyGame.currentPiece,
+    enemyGameRunning: enemyGame.gameRunning,
+    enemyGrid: enemyGame.grid,
+  });
+
+  const aiRef = useRef(new TetrisAI(0.4)); // Medium difficulty
+  const playerGameLoopRef = useRef<NodeJS.Timeout | undefined>(undefined);
+  const enemyGameLoopRef = useRef<NodeJS.Timeout | undefined>(undefined);
 
   useEffect(() => {
     setWindowSize({
@@ -64,7 +136,18 @@ export default function Home() {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const spawnPiece = () => {
+  useEffect(() => {
+    gameStateRef.current = {
+      playerCurrentPiece: playerGame.currentPiece,
+      playerGameRunning: playerGame.gameRunning,
+      playerGrid: playerGame.grid,
+      enemyCurrentPiece: enemyGame.currentPiece,
+      enemyGameRunning: enemyGame.gameRunning,
+      enemyGrid: enemyGame.grid,
+    };
+  }, [playerGame, enemyGame]);
+
+  const spawnPiece = useCallback(() => {
     const piece = TETRIS_PIECES[Math.floor(Math.random() * TETRIS_PIECES.length)];
     return {
       x: Math.floor(GRID_WIDTH / 2) - 1,
@@ -72,194 +155,238 @@ export default function Home() {
       shape: piece.shape,
       color: piece.color,
     };
-  };
+  }, []);
 
-  useEffect(() => {
-    if (!currentPiece && gameRunning) {
-      setCurrentPiece(spawnPiece());
-    }
-  }, [currentPiece, gameRunning]);
+  const canMovePiece = useCallback(
+    (piece: Piece, newX: number, newY: number, grid: string[][]) => {
+      for (let y = 0; y < piece.shape.length; y++) {
+        for (let x = 0; x < piece.shape[y].length; x++) {
+          if (piece.shape[y][x]) {
+            const gridX = newX + x;
+            const gridY = newY + y;
 
-  const canMovePiece = (piece: Piece, newX: number, newY: number) => {
-    for (let y = 0; y < piece.shape.length; y++) {
-      for (let x = 0; x < piece.shape[y].length; x++) {
-        if (piece.shape[y][x]) {
-          const gridX = newX + x;
-          const gridY = newY + y;
+            if (gridX < 0 || gridX >= GRID_WIDTH || gridY >= GRID_HEIGHT) {
+              return false;
+            }
 
-          if (gridX < 0 || gridX >= GRID_WIDTH || gridY >= GRID_HEIGHT) {
-            return false;
-          }
-
-          if (gridY >= 0 && grid[gridY] && grid[gridY][gridX]) {
-            return false;
+            if (gridY >= 0 && grid[gridY] && grid[gridY][gridX]) {
+              return false;
+            }
           }
         }
       }
-    }
-    return true;
-  };
+      return true;
+    },
+    []
+  );
 
-  const placePiece = (piece: Piece) => {
-    const newGrid = grid.map(row => [...row]);
-    
-    for (let y = 0; y < piece.shape.length; y++) {
-      for (let x = 0; x < piece.shape[y].length; x++) {
-        if (piece.shape[y][x]) {
-          const gridY = piece.y + y;
-          const gridX = piece.x + x;
-
-          if (gridY >= 0 && gridY < GRID_HEIGHT && gridX >= 0 && gridX < GRID_WIDTH) {
-            newGrid[gridY][gridX] = piece.color;
-          }
-        }
-      }
-    }
-
-    // Check for completed lines
-    let linesCleared = 0;
-    for (let y = GRID_HEIGHT - 1; y >= 0; y--) {
-      if (newGrid[y].every(cell => cell !== '')) {
-        newGrid.splice(y, 1);
-        newGrid.unshift(Array(GRID_WIDTH).fill(''));
-        linesCleared++;
-        y++;
-      }
-    }
-
-    setScore(prev => prev + linesCleared * 100);
-    setGrid(newGrid);
-    return newGrid;
-  };
-
-  useEffect(() => {
-    if (!gameRunning || !currentPiece) return;
-
-    gameLoopRef.current = setInterval(() => {
-      const { currentPiece: piece, gameRunning: running, grid: currentGrid } = gameStateRef.current;
+  const placePiece = useCallback(
+    (piece: Piece, grid: string[][], setGameState: any) => {
+      const newGrid = grid.map(row => [...row]);
       
-      if (!piece || !running) return;
+      for (let y = 0; y < piece.shape.length; y++) {
+        for (let x = 0; x < piece.shape[y].length; x++) {
+          if (piece.shape[y][x]) {
+            const gridY = piece.y + y;
+            const gridX = piece.x + x;
 
-      const newPiece = { ...piece, y: piece.y + 1 };
-
-      if (canMovePiece(newPiece, piece.x, piece.y + 1)) {
-        setCurrentPiece(newPiece);
-      } else {
-        // Place piece
-        placePiece(piece);
-        
-        // Check if game over
-        if (piece.y <= 1) {
-          setGameOver(true);
-          setGameRunning(false);
-          return;
+            if (gridY >= 0 && gridY < GRID_HEIGHT && gridX >= 0 && gridX < GRID_WIDTH) {
+              newGrid[gridY][gridX] = piece.color;
+            }
+          }
         }
-
-        setCurrentPiece(null);
       }
-    }, 500);
 
-    return () => clearInterval(gameLoopRef.current);
-  }, [gameRunning]);
+      let linesCleared = 0;
+      for (let y = GRID_HEIGHT - 1; y >= 0; y--) {
+        if (newGrid[y].every(cell => cell !== '')) {
+          newGrid.splice(y, 1);
+          newGrid.unshift(Array(GRID_WIDTH).fill(''));
+          linesCleared++;
+          y++;
+        }
+      }
 
-  const handleKeyPress = useCallback((e: KeyboardEvent) => {
-    const { currentPiece, gameRunning } = gameStateRef.current;
-    if (!currentPiece || !gameRunning) return;
+      setGameState((prev: GameState) => ({
+        ...prev,
+        grid: newGrid,
+        score: prev.score + linesCleared * 100,
+        lines: prev.lines + linesCleared,
+      }));
+
+      return linesCleared;
+    },
+    []
+  );
+
+  // Player key handler with rotation
+  const handlePlayerKeyPress = useCallback((e: KeyboardEvent) => {
+    const { playerCurrentPiece, playerGameRunning } = gameStateRef.current;
+    if (!playerCurrentPiece || !playerGameRunning) return;
 
     switch (e.key) {
       case 'ArrowLeft':
         e.preventDefault();
-        if (canMovePiece(currentPiece, currentPiece.x - 1, currentPiece.y)) {
-          setCurrentPiece({ ...currentPiece, x: currentPiece.x - 1 });
-        }
+        setPlayerGame(prev => {
+          if (canMovePiece(prev.currentPiece!, prev.currentPiece!.x - 1, prev.currentPiece!.y, prev.grid)) {
+            return { ...prev, currentPiece: { ...prev.currentPiece!, x: prev.currentPiece!.x - 1 } };
+          }
+          return prev;
+        });
         break;
       case 'ArrowRight':
         e.preventDefault();
-        if (canMovePiece(currentPiece, currentPiece.x + 1, currentPiece.y)) {
-          setCurrentPiece({ ...currentPiece, x: currentPiece.x + 1 });
-        }
+        setPlayerGame(prev => {
+          if (canMovePiece(prev.currentPiece!, prev.currentPiece!.x + 1, prev.currentPiece!.y, prev.grid)) {
+            return { ...prev, currentPiece: { ...prev.currentPiece!, x: prev.currentPiece!.x + 1 } };
+          }
+          return prev;
+        });
         break;
       case 'ArrowDown':
         e.preventDefault();
-        if (canMovePiece(currentPiece, currentPiece.x, currentPiece.y + 1)) {
-          setCurrentPiece({ ...currentPiece, y: currentPiece.y + 1 });
-        }
+        setPlayerGame(prev => {
+          if (canMovePiece(prev.currentPiece!, prev.currentPiece!.x, prev.currentPiece!.y + 1, prev.grid)) {
+            return { ...prev, currentPiece: { ...prev.currentPiece!, y: prev.currentPiece!.y + 1 } };
+          }
+          return prev;
+        });
         break;
       case ' ':
         e.preventDefault();
-        setGameRunning(!gameRunning);
+        // Rotate
+        setPlayerGame(prev => {
+          if (!prev.currentPiece) return prev;
+          const rotated = rotatePiece(prev.currentPiece.shape);
+          if (canMovePiece({ ...prev.currentPiece, shape: rotated }, prev.currentPiece.x, prev.currentPiece.y, prev.grid)) {
+            return { ...prev, currentPiece: { ...prev.currentPiece, shape: rotated } };
+          }
+          return prev;
+        });
+        break;
+      case 'p':
+      case 'P':
+        setPlayerGame(prev => ({ ...prev, gameRunning: !prev.gameRunning }));
         break;
     }
-  }, []);
+  }, [canMovePiece]);
 
   useEffect(() => {
-    window.addEventListener('keydown', handleKeyPress);
-    return () => window.removeEventListener('keydown', handleKeyPress);
-  }, [handleKeyPress]);
+    window.addEventListener('keydown', handlePlayerKeyPress);
+    return () => window.removeEventListener('keydown', handlePlayerKeyPress);
+  }, [handlePlayerKeyPress]);
 
-  return (
-    <main className={styles.tetrisContainer}>
-      <Confetti width={windowSize.width} height={windowSize.height} />
-      
-      <div className={styles.tetrisWrapper}>
-        <div className={styles.tetrisInfo}>
-          <h1>TabNews Tetris</h1>
-          <p className={styles.score}>Pontuação: {score}</p>
-          <div className={styles.controls}>
-            <p>⬅️ Esquerda</p>
-            <p>➡️ Direita</p>
-            <p>⬇️ Desce</p>
-            <p>ESPAÇO Pausa</p>
-          </div>
-          {gameOver && (
-            <div className={styles.gameOverOverlay}>
-              <div className={styles.gameOverContent}>
-                <h2>Game Over!</h2>
-                <p>Pontuação Final: {score}</p>
-                <button 
-                  onClick={() => {
-                    setGrid(Array(GRID_HEIGHT).fill(null).map(() => Array(GRID_WIDTH).fill('')));
-                    setScore(0);
-                    setGameOver(false);
-                    setGameRunning(true);
-                    setCurrentPiece(spawnPiece());
-                  }}
-                  className={styles.restartButton}
-                >
-                  Jogar Novamente
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
+  // Spawn pieces when needed
+  useEffect(() => {
+    if (!playerGame.currentPiece && playerGame.gameRunning) {
+      setPlayerGame(prev => ({ ...prev, currentPiece: spawnPiece() }));
+    }
+  }, [playerGame.currentPiece, playerGame.gameRunning, spawnPiece]);
 
-        <div 
-          className={styles.tetrisGame}
-          style={{
-            width: GRID_WIDTH * CELL_SIZE,
-            height: GRID_HEIGHT * CELL_SIZE,
-          }}
-        >
-          {/* Grid */}
-          {grid.map((row, y) => (
-            row.map((cell, x) => (
-              <div
-                key={`${x}-${y}`}
-                className={styles.tetrisCell}
-                style={{
-                  left: x * CELL_SIZE,
-                  top: y * CELL_SIZE,
-                  width: CELL_SIZE,
-                  height: CELL_SIZE,
-                  backgroundColor: cell || '#1a1a1a',
-                  border: '1px solid #333',
-                }}
-              />
-            ))
-          ))}
+  useEffect(() => {
+    if (!enemyGame.currentPiece && enemyGame.gameRunning) {
+      setEnemyGame(prev => ({ ...prev, currentPiece: spawnPiece() }));
+    }
+  }, [enemyGame.currentPiece, enemyGame.gameRunning, spawnPiece]);
 
-          {/* Current piece */}
-          {currentPiece && gameRunning && currentPiece.shape.map((row, y) => (
+  // Player game loop
+  useEffect(() => {
+    if (!playerGame.gameRunning || !playerGame.currentPiece) return;
+
+    playerGameLoopRef.current = setInterval(() => {
+      setPlayerGame(prev => {
+        if (!prev.currentPiece || !prev.gameRunning) return prev;
+
+        const newPiece = { ...prev.currentPiece, y: prev.currentPiece.y + 1 };
+
+        if (canMovePiece(newPiece, prev.currentPiece.x, prev.currentPiece.y + 1, prev.grid)) {
+          return { ...prev, currentPiece: newPiece };
+        } else {
+          placePiece(prev.currentPiece, prev.grid, setPlayerGame);
+          
+          if (prev.currentPiece.y <= 1) {
+            return { ...prev, gameOver: true, gameRunning: false };
+          }
+
+          return { ...prev, currentPiece: null };
+        }
+      });
+    }, 400);
+
+    return () => clearInterval(playerGameLoopRef.current);
+  }, [playerGame.gameRunning, canMovePiece, placePiece]);
+
+  // Enemy AI game loop
+  useEffect(() => {
+    if (!enemyGame.gameRunning || !enemyGame.currentPiece) return;
+
+    enemyGameLoopRef.current = setInterval(() => {
+      setEnemyGame(prev => {
+        if (!prev.currentPiece || !prev.gameRunning) return prev;
+
+        const aiMove = aiRef.current.makeMove();
+        let newPiece = { ...prev.currentPiece };
+
+        switch (aiMove) {
+          case 'left':
+            if (canMovePiece(newPiece, newPiece.x - 1, newPiece.y, prev.grid)) {
+              newPiece.x--;
+            }
+            break;
+          case 'right':
+            if (canMovePiece(newPiece, newPiece.x + 1, newPiece.y, prev.grid)) {
+              newPiece.x++;
+            }
+            break;
+          case 'rotate':
+            const rotated = rotatePiece(newPiece.shape);
+            if (canMovePiece({ ...newPiece, shape: rotated }, newPiece.x, newPiece.y, prev.grid)) {
+              newPiece.shape = rotated;
+            }
+            break;
+        }
+
+        const newPieceDown = { ...newPiece, y: newPiece.y + 1 };
+
+        if (canMovePiece(newPieceDown, newPiece.x, newPiece.y + 1, prev.grid)) {
+          return { ...prev, currentPiece: newPieceDown };
+        } else {
+          placePiece(newPiece, prev.grid, setEnemyGame);
+          
+          if (newPiece.y <= 1) {
+            return { ...prev, gameOver: true, gameRunning: false };
+          }
+
+          return { ...prev, currentPiece: null };
+        }
+      });
+    }, 500);
+
+    return () => clearInterval(enemyGameLoopRef.current);
+  }, [enemyGame.gameRunning, canMovePiece, placePiece]);
+
+  const renderGrid = useCallback((grid: string[][], currentPiece: Piece | null) => {
+    return (
+      <>
+        {grid.map((row, y) => (
+          row.map((cell, x) => (
+            <div
+              key={`${x}-${y}`}
+              className={styles.tetrisCell}
+              style={{
+                left: x * CELL_SIZE,
+                top: y * CELL_SIZE,
+                width: CELL_SIZE,
+                height: CELL_SIZE,
+                backgroundColor: cell || '#1a1a1a',
+                border: '1px solid #333',
+              }}
+            />
+          ))
+        ))}
+
+        {currentPiece &&
+          currentPiece.shape.map((row, y) => (
             row.map((cell, x) => {
               if (!cell) return null;
               return (
@@ -278,7 +405,128 @@ export default function Home() {
               );
             })
           ))}
+      </>
+    );
+  }, []);
+
+  const winner = useMemo(() => {
+    if (playerGame.gameOver && enemyGame.gameOver) {
+      return playerGame.score > enemyGame.score ? 'player' : enemyGame.score > playerGame.score ? 'enemy' : 'tie';
+    }
+    return null;
+  }, [playerGame.gameOver, playerGame.score, enemyGame.gameOver, enemyGame.score]);
+
+  return (
+    <main className={styles.tetrisContainer}>
+      <Confetti width={windowSize.width} height={windowSize.height} />
+      
+      <div className={styles.gameWrapper}>
+        {/* Player Side */}
+        <div className={styles.playerSide}>
+          <div className={styles.playerHeader}>
+            <h2>Você</h2>
+            <div className={styles.playerStats}>
+              <p className={styles.score}>Pontos: <strong>{playerGame.score}</strong></p>
+              <p className={styles.lines}>Linhas: <strong>{playerGame.lines}</strong></p>
+            </div>
+          </div>
+
+          <div
+            className={styles.tetrisGame}
+            style={{
+              width: GRID_WIDTH * CELL_SIZE,
+              height: GRID_HEIGHT * CELL_SIZE,
+            }}
+          >
+            {renderGrid(playerGame.grid, playerGame.currentPiece)}
+          </div>
+
+          <div className={styles.controls}>
+            <p>⬅️➡️ Mover</p>
+            <p>⬇️ Desce</p>
+            <p>ESPAÇO Girar</p>
+            <p>P Pausar</p>
+          </div>
+
+          {playerGame.gameOver && (
+            <div className={styles.gameOverOverlay}>
+              <div className={styles.gameOverContent}>
+                <h3>Game Over!</h3>
+                <p className={styles.finalScore}>Pontuação: {playerGame.score}</p>
+              </div>
+            </div>
+          )}
         </div>
+
+        {/* VS */}
+        <div className={styles.vsSection}>
+          <div className={styles.vsBadge}>VS</div>
+          {winner && (
+            <div className={styles.winnerBadge}>
+              {winner === 'tie' ? 'EMPATE' : winner === 'player' ? 'VOCÊ VENCEU!' : 'INIMIGO VENCEU!'}
+            </div>
+          )}
+        </div>
+
+        {/* Enemy Side */}
+        <div className={styles.enemySide}>
+          <div className={styles.enemyHeader}>
+            <h2>IA Inimiga</h2>
+            <div className={styles.enemyStats}>
+              <p className={styles.score}>Pontos: <strong>{enemyGame.score}</strong></p>
+              <p className={styles.lines}>Linhas: <strong>{enemyGame.lines}</strong></p>
+            </div>
+          </div>
+
+          <div
+            className={styles.tetrisGame}
+            style={{
+              width: GRID_WIDTH * CELL_SIZE,
+              height: GRID_HEIGHT * CELL_SIZE,
+            }}
+          >
+            {renderGrid(enemyGame.grid, enemyGame.currentPiece)}
+          </div>
+
+          <div className={styles.aiDifficulty}>
+            <p>Dificuldade: Médio</p>
+          </div>
+
+          {enemyGame.gameOver && (
+            <div className={styles.gameOverOverlay}>
+              <div className={styles.gameOverContent}>
+                <h3>Game Over!</h3>
+                <p className={styles.finalScore}>Pontuação: {enemyGame.score}</p>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className={styles.footer}>
+        <button
+          onClick={() => {
+            setPlayerGame({
+              grid: Array(GRID_HEIGHT).fill(null).map(() => Array(GRID_WIDTH).fill('')),
+              currentPiece: null,
+              score: 0,
+              gameOver: false,
+              gameRunning: true,
+              lines: 0,
+            });
+            setEnemyGame({
+              grid: Array(GRID_HEIGHT).fill(null).map(() => Array(GRID_WIDTH).fill('')),
+              currentPiece: null,
+              score: 0,
+              gameOver: false,
+              gameRunning: true,
+              lines: 0,
+            });
+          }}
+          className={styles.restartButton}
+        >
+          🔄 Novo Jogo
+        </button>
       </div>
     </main>
   );
