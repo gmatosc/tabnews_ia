@@ -1,8 +1,13 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
-import Confetti from 'react-confetti';
+import { useEffect, useState, useRef, useCallback } from 'react';
+import dynamic from 'next/dynamic';
 import styles from './page.module.css';
+
+const Confetti = dynamic(() => import('react-confetti'), {
+  ssr: false,
+  loading: () => null,
+});
 
 const GRID_WIDTH = 10;
 const GRID_HEIGHT = 20;
@@ -35,6 +40,12 @@ export default function Home() {
   const [gameOver, setGameOver] = useState(false);
   const gameLoopRef = useRef<NodeJS.Timeout | undefined>(undefined);
   const [gameRunning, setGameRunning] = useState(true);
+
+  // Store game state in ref to avoid closure issues
+  const gameStateRef = useRef({ currentPiece, gameRunning, grid });
+  useEffect(() => {
+    gameStateRef.current = { currentPiece, gameRunning, grid };
+  }, [currentPiece, gameRunning, grid]);
 
   useEffect(() => {
     setWindowSize({
@@ -125,33 +136,34 @@ export default function Home() {
     if (!gameRunning || !currentPiece) return;
 
     gameLoopRef.current = setInterval(() => {
-      setCurrentPiece(prev => {
-        if (!prev) return null;
+      const { currentPiece: piece, gameRunning: running, grid: currentGrid } = gameStateRef.current;
+      
+      if (!piece || !running) return;
 
-        const newPiece = { ...prev, y: prev.y + 1 };
+      const newPiece = { ...piece, y: piece.y + 1 };
 
-        if (canMovePiece(newPiece, prev.x, prev.y + 1)) {
-          return newPiece;
-        } else {
-          // Place piece
-          placePiece(prev);
-          
-          // Check if game over
-          if (prev.y <= 1) {
-            setGameOver(true);
-            setGameRunning(false);
-            return null;
-          }
-
-          return null;
+      if (canMovePiece(newPiece, piece.x, piece.y + 1)) {
+        setCurrentPiece(newPiece);
+      } else {
+        // Place piece
+        placePiece(piece);
+        
+        // Check if game over
+        if (piece.y <= 1) {
+          setGameOver(true);
+          setGameRunning(false);
+          return;
         }
-      });
+
+        setCurrentPiece(null);
+      }
     }, 500);
 
     return () => clearInterval(gameLoopRef.current);
-  }, [gameRunning, currentPiece, grid]);
+  }, [gameRunning]);
 
-  const handleKeyPress = (e: KeyboardEvent) => {
+  const handleKeyPress = useCallback((e: KeyboardEvent) => {
+    const { currentPiece, gameRunning } = gameStateRef.current;
     if (!currentPiece || !gameRunning) return;
 
     switch (e.key) {
@@ -178,12 +190,12 @@ export default function Home() {
         setGameRunning(!gameRunning);
         break;
     }
-  };
+  }, []);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyPress);
     return () => window.removeEventListener('keydown', handleKeyPress);
-  }, [currentPiece, gameRunning]);
+  }, [handleKeyPress]);
 
   return (
     <main className={styles.tetrisContainer}>
