@@ -20,6 +20,18 @@ export default [
     },
   },
   ...typescript.configs.recommended,
+  ...typescript.configs.recommendedTypeChecked.map((config) => ({
+    ...config,
+    files: ['**/*.{ts,tsx}'],
+  })),
+  {
+    files: ['**/*.{ts,tsx}'],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+      },
+    },
+  },
   {
     files: ['**/*.{js,jsx,ts,tsx}'],
     plugins: {
@@ -33,5 +45,17 @@ export default [
   {
     files: ['tests/**/*.test.ts'],
     ...vitest.configs.recommended,
+    rules: {
+      ...vitest.configs.recommended.rules,
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'CallExpression[callee.type="MemberExpression"][callee.property.name=/^(mock|doMock|spyOn|fn|stubGlobal)$/]',
+          message:
+            'Mocks are prohibited in end-to-end tests; use the real server and integrations.',
+        },
+      ],
+    },
   },
 ];
