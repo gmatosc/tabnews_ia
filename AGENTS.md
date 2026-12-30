@@ -661,6 +661,120 @@ Para cada ação:
 
 ---
 
+## 🔧 Configuração ESLint
+
+Este projeto usa **ESLint 9** com **eslint-config-next** seguindo a documentação mais atualizada do Next.js.
+
+### Versões
+
+- ESLint: 9.39.5
+- eslint-config-next: 16.5.3
+- typescript-eslint: 8.79.0
+- @eslint/js: 10.0.1
+
+### Arquivos de Configuração
+
+#### `.eslintrc.json`
+Configuração compatível com `eslint-config-next` para suporte legado:
+```json
+{
+  "extends": "next/core-web-vitals"
+}
+```
+
+#### `eslint.config.js`
+Configuração principal no formato ESLint 9+ (Flat Config):
+```javascript
+import js from '@eslint/js';
+import typescript from 'typescript-eslint';
+import nextPlugin from '@next/eslint-plugin-next';
+
+export default [
+  {
+    ignores: ['node_modules/', '.next/', 'out/', 'build/', '.git/'],
+  },
+  {
+    files: ['**/*.{js,jsx,ts,tsx}'],
+    languageOptions: {
+      sourceType: 'module',
+      ecmaVersion: 2024,
+      parserOptions: {
+        ecmaFeatures: {
+          jsx: true,
+        },
+      },
+    },
+  },
+  ...typescript.configs.recommended,
+  {
+    files: ['**/*.{js,jsx,ts,tsx}'],
+    plugins: {
+      '@next/next': nextPlugin,
+    },
+    rules: {
+      ...js.configs.recommended.rules,
+      ...nextPlugin.configs['core-web-vitals'].rules,
+    },
+  },
+];
+```
+
+### Scripts ESLint
+
+```json
+{
+  "scripts": {
+    "lint": "next lint"
+  }
+}
+```
+
+### Usar ESLint
+
+```bash
+# Verificar erros
+npm run lint
+npx eslint . --no-fix
+
+# Corrigir automaticamente
+npx eslint . --fix
+
+# Verificar arquivo específico
+npx eslint app/page.tsx --no-fix
+```
+
+### Erros Conhecidos
+
+#### MODULE_TYPELESS_PACKAGE_JSON
+```
+Warning: Module type of file is not specified
+```
+**Solução**: Adicionar `"type": "module"` ao package.json ✅
+
+#### TypeScript Parsing Errors
+Se encontrar `Parsing error: Unexpected token`, verifique:
+- typescript-eslint está instalado
+- Parser está configurado
+- tsconfig.json é válido
+
+### Fluxo de Trabalho com ESLint
+
+```
+1. Implementar código
+   ↓
+2. npm run lint
+   ↓
+3. Revisar erros
+   ↓
+4. Corrigir (manual ou npx eslint . --fix)
+   ↓
+5. Validar: npm run lint (sem erros)
+   ↓
+6. Commit
+```
+
+---
+
 ## ✨ Resumo
 
 | Aspecto | Descrição |
@@ -671,10 +785,11 @@ Para cada ação:
 | **Padrão** | Componentes React Server/Client |
 | **Skills** | vercel-react-best-practices (70 regras) |
 | **Commits** | feat/fix/refactor/perf/docs/style/chore |
-| **Validação** | npm run build + npx tsc --noEmit |
+| **Validação** | npm run build + npx tsc --noEmit + npm run lint |
+| **Linter** | ESLint 9 com Flat Config |
 
 ---
 
-**Versão**: 1.0  
+**Versão**: 2.0  
 **Última atualização**: 2024  
 **Mantido por**: Agentes de IA + Developers
