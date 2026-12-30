@@ -818,6 +818,94 @@ Se encontrar `Parsing error: Unexpected token`, verifique:
 
 ---
 
+## 🎨 Configuração Prettier
+
+Este projeto usa **Prettier** para formatação de código automática e consistente.
+
+### Versões
+
+- Prettier: latest
+
+### Arquivos de Configuração
+
+#### `.prettierrc.json`
+Configuração de estilo de código:
+```json
+{
+  "semi": true,
+  "trailingComma": "es5",
+  "singleQuote": true,
+  "printWidth": 80,
+  "tabWidth": 2,
+  "useTabs": false,
+  "arrowParens": "always",
+  "bracketSpacing": true,
+  "jsxBracketSameLine": false,
+  "jsxSingleQuote": false
+}
+```
+
+#### `.prettierignore`
+Arquivos ignorados por Prettier:
+```
+node_modules
+.next
+out
+build
+.git
+dist
+coverage
+.DS_Store
+*.log
+```
+
+### Scripts Prettier
+
+```json
+{
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  }
+}
+```
+
+### Usar Prettier
+
+```bash
+# Formatar todos os arquivos
+npm run format
+
+# Verificar sem modificar
+npm run format:check
+
+# Formatar arquivo específico
+npx prettier --write app/page.tsx
+```
+
+### Fluxo de Trabalho com Prettier
+
+```
+1. Implementar código
+   ↓
+2. npm run format (formata automaticamente)
+   ↓
+3. npm run lint (verifica ESLint)
+   ↓
+4. npm run build (valida build)
+   ↓
+5. Commit
+```
+
+### Integração com IDE
+
+Para melhor experiência, configure sua IDE para:
+- Formatar ao salvar com Prettier
+- Mostrar erros ESLint em tempo real
+- Validar TypeScript enquanto digita
+
+---
+
 ## ✨ Resumo
 
 | Aspecto       | Descrição                                       |
