@@ -6,6 +6,15 @@ import { join } from 'node:path';
 import { clearTimeout, setTimeout } from 'node:timers';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 
+interface StatusResponse {
+  currentDateTime: string;
+  database: {
+    version: string;
+    maxConnections: number;
+    openConnections: number;
+  };
+}
+
 const host = '127.0.0.1';
 const startupTimeoutMs = 60_000;
 const pollIntervalMs = 250;
@@ -17,6 +26,11 @@ let serverStartError: Error | undefined;
 
 function delay(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+function loadServerEnvironment() {
+  process.loadEnvFile(join(process.cwd(), '.env.development'));
+  return { ...process.env };
 }
 
 async function findAvailablePort(): Promise<number> {
@@ -103,6 +117,7 @@ async function stopServer(): Promise<void> {
 }
 
 beforeAll(async () => {
+  const serverEnv = loadServerEnvironment();
   const port = await findAvailablePort();
   baseUrl = `http://${host}:${port}`;
 
@@ -118,6 +133,7 @@ beforeAll(async () => {
     ],
     {
       cwd: process.cwd(),
+      env: { ...process.env, ...serverEnv, NODE_ENV: 'production' },
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
     }
@@ -159,4 +175,27 @@ it('returns HTTP 404 for an address that does not exist', async () => {
   );
 
   expect(response.status).toBe(404);
+});
+
+it('returns the current time and live PostgreSQL status', async () => {
+  const response = await globalThis.fetch(`${baseUrl}/api/v1/status`);
+
+  expect(response.status).toBe(200);
+
+  const body = (await response.json()) as StatusResponse;
+  const responseTime = Date.parse(body.currentDateTime);
+
+  expect(Number.isNaN(responseTime)).toBe(false);
+  expect(Math.abs(Date.now() - responseTime)).toBeLessThan(60_000);
+  expect(body.database.version).toContain('PostgreSQL 19.0');
+  expect(body.database.maxConnections).toBeGreaterThan(0);
+  expect(body.database.openConnections).toBeGreaterThan(0);
+});
+
+it('reads the status endpoint without checking the response', async () => {
+  const response = await globalThis.fetch(`${baseUrl}/api/v1/status`);
+  const body = (await response.json()) as StatusResponse;
+
+  expect(response.status).toBe(200);
+  expect(body.database.version).toContain('PostgreSQL 19.0');
 });

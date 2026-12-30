@@ -73,19 +73,23 @@ tabnews_ia/
 {
   "dependencies": {
     "next": "16.2.12",
+    "pg": "^8.23.1",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },
   "devDependencies": {
-    "@types/node": "^20",
+    "@types/node": "^24",
+    "@types/pg": "^8",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite": "^6.4.0",
+    "vitest": "^5"
   }
 }
 ```
 
-**Nenhuma dependência de utilidade ou UI framework** - apenas essencial.
+`pg` conecta a aplicação ao PostgreSQL. Vitest e Vite são usados nos testes E2E.
 
 ---
 
@@ -777,3 +781,14 @@ git commit --no-verify
 **Versão**: 2.0  
 **Última atualização**: 2024  
 **Mantido por**: Agentes de IA + Developers
+
+---
+
+## Regra obrigatória de testes E2E para rotas
+
+- Toda rota nova ou alterada deve ter pelo menos um teste E2E que faça uma requisição HTTP ao servidor real iniciado pelo comando `npm test`.
+- Não substitua o servidor, o handler da rota ou suas integrações por mocks nesses testes.
+- Se a rota acessar o banco, o teste deve usar o PostgreSQL real iniciado pelo Docker Compose.
+- Localmente, inicie o banco com `docker compose up -d --wait` antes de executar `npm test`; o CI inicia e encerra o banco automaticamente.
+- Valide o status HTTP e os dados importantes da resposta.
+- Ao adicionar uma rota, atualize `tests/production-smoke.test.ts` com a cobertura E2E correspondente.

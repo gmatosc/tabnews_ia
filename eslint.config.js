@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import typescript from 'typescript-eslint';
 import nextPlugin from '@next/eslint-plugin-next';
+import vitest from '@vitest/eslint-plugin';
 
 export default [
   {
@@ -28,5 +29,9 @@ export default [
       ...js.configs.recommended.rules,
       ...nextPlugin.configs['core-web-vitals'].rules,
     },
+  },
+  {
+    files: ['tests/**/*.test.ts'],
+    ...vitest.configs.recommended,
   },
 ];

@@ -28,5 +28,15 @@ jobs:
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
-      - name: Build and run smoke tests
+      - name: Prepare PostgreSQL credentials
+        run: cp .env.development.example .env.development
+
+      - name: Start PostgreSQL
+        run: docker compose up -d --wait
+
+      - name: Build and run E2E tests
         run: npm test
+
+      - name: Stop PostgreSQL
+        if: always()
+        run: docker compose down -v
