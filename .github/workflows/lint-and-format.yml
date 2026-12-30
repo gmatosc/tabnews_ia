@@ -18,7 +18,7 @@ jobs:
   lint-and-format:
     name: ESLint and Prettier Check
     runs-on: ubuntu-latest
-    
+
     permissions:
       contents: read
       pull-requests: write
@@ -26,7 +26,7 @@ jobs:
     strategy:
       matrix:
         node-version:
-          - '20.x'
+          - '24.x'
 
     steps:
       - name: Checkout code
@@ -58,9 +58,9 @@ jobs:
         run: npx tsc --noEmit
         continue-on-error: true
 
-      - name: Run Build
+      - name: Run production build and smoke tests
         id: build
-        run: npm run build
+        run: npm test
         continue-on-error: true
 
       - name: Comment PR with Results
@@ -77,7 +77,7 @@ jobs:
             comment += prettier ? '✅ **Prettier**: Passed\n' : '❌ **Prettier**: Failed\n';
             comment += eslint ? '✅ **ESLint**: Passed\n' : '❌ **ESLint**: Failed\n';
             comment += typescript ? '✅ **TypeScript**: Passed\n' : '❌ **TypeScript**: Failed\n';
-            comment += build ? '✅ **Build**: Passed\n' : '❌ **Build**: Failed\n';
+            comment += build ? '✅ **Build and HTTP smoke tests**: Passed\n' : '❌ **Build and HTTP smoke tests**: Failed\n';
 
             const allPassed = prettier && eslint && typescript && build;
             comment += `\n${allPassed ? '### ✨ All checks passed!' : '### ⚠️ Some checks failed. Please fix the issues above.'}`;
@@ -90,5 +90,5 @@ jobs:
             });
 
       - name: Set job status
-        if: failure()
+        if: steps.prettier.outcome == 'failure' || steps.eslint.outcome == 'failure' || steps.typescript.outcome == 'failure' || steps.build.outcome == 'failure'
         run: exit 1
