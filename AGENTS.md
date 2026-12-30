@@ -57,15 +57,15 @@ tabnews_ia/
 
 ## 🛠️ Tecnologias
 
-| Camada | Tecnologia | Versão |
-|--------|-----------|--------|
-| Framework | Next.js | 16.2.12 |
-| Library | React | 19.2.4 |
-| DOM | react-dom | 19.2.4 |
-| Linguagem | TypeScript | ^5 |
-| Compilador | Turbopack | (incluído) |
-| Package Manager | npm | 11.12.1 |
-| Node | Node.js | 24.15.0+ |
+| Camada          | Tecnologia | Versão     |
+| --------------- | ---------- | ---------- |
+| Framework       | Next.js    | 16.2.12    |
+| Library         | React      | 19.2.4     |
+| DOM             | react-dom  | 19.2.4     |
+| Linguagem       | TypeScript | ^5         |
+| Compilador      | Turbopack  | (incluído) |
+| Package Manager | npm        | 11.12.1    |
+| Node            | Node.js    | 24.15.0+   |
 
 ### Dependências Apenas:
 
@@ -140,11 +140,13 @@ npm run build
 **Propósito**: Página principal da aplicação
 
 **Responsabilidades**:
+
 - Renderizar conteúdo da página "Em Construção"
 - Usar classes CSS do `globals.css`
 - Exportar componente React padrão
 
 **Exemplo**:
+
 ```tsx
 export default function Home() {
   return (
@@ -161,16 +163,18 @@ export default function Home() {
 **Propósito**: Layout raiz da aplicação (Server Component)
 
 **Responsabilidades**:
+
 - Definir metadados (título, descrição)
 - Importar e renderizar `globals.css`
 - Renderizar estrutura HTML base (`<html>`, `<body>`)
 - Envolver children com layout
 
 **Exemplo**:
+
 ```tsx
 export const metadata = {
-  title: "TabNews IA - Em Construção",
-  description: "TabNews reconstruindo com IA",
+  title: 'TabNews IA - Em Construção',
+  description: 'TabNews reconstruindo com IA',
 };
 
 export default function RootLayout({ children }) {
@@ -187,12 +191,14 @@ export default function RootLayout({ children }) {
 **Propósito**: Estilos globais da aplicação
 
 **Inclui**:
+
 - Reset CSS (margin, padding, box-sizing)
 - Estilos do `body` (background, font-family, cor)
 - Estilos da `main` (flex, centering)
 - Responsividade básica
 
 **Exemplo**:
+
 ```css
 * {
   margin: 0;
@@ -277,6 +283,7 @@ test: adicionar ou atualizar testes
 ```
 
 **Exemplos**:
+
 ```
 feat: adicionar página de sobre
 fix: corrigir layout em mobile
@@ -345,6 +352,7 @@ perf: lazy load componente pesado
 Skill com 70 regras de otimização de React/Next.js pela Vercel.
 
 **Localização**:
+
 ```
 .agents/skills/vercel-react-best-practices/
 ├── README.md
@@ -362,11 +370,13 @@ Skill com 70 regras de otimização de React/Next.js pela Vercel.
 ```
 
 **Como Usar**:
+
 1. Consultar `REFERENCE.md` para overview rápido
 2. Ler regras específicas conforme necessário
 3. Aplicar ao código durante implementação/review
 
 **Áreas Cobertas**:
+
 - Eliminating Waterfalls (async patterns)
 - Bundle Size Optimization
 - Server-Side Performance
@@ -430,12 +440,12 @@ Skill com 70 regras de otimização de React/Next.js pela Vercel.
 
 ## 🔗 Referências Rápidas
 
-| Referência | URL |
-|------------|-----|
-| Next.js Docs | https://nextjs.org/docs |
-| React Docs | https://react.dev |
+| Referência      | URL                                 |
+| --------------- | ----------------------------------- |
+| Next.js Docs    | https://nextjs.org/docs             |
+| React Docs      | https://react.dev                   |
 | TypeScript Docs | https://www.typescriptlang.org/docs |
-| MDN Web Docs | https://developer.mozilla.org |
+| MDN Web Docs    | https://developer.mozilla.org       |
 
 ---
 
@@ -443,7 +453,8 @@ Skill com 70 regras de otimização de React/Next.js pela Vercel.
 
 ### P: Como começo a trabalhar no projeto?
 
-**R**: 
+**R**:
+
 1. Leia `AGENTS.md` (este arquivo)
 2. Execute `npm install` e `npm run dev`
 3. Abra `http://localhost:3000`
@@ -452,6 +463,7 @@ Skill com 70 regras de otimização de React/Next.js pela Vercel.
 ### P: Por que minimal? Sem UI frameworks?
 
 **R**: O projeto foi intencionalmente simplificado para:
+
 - Facilitar novas implementações
 - Manter código legível
 - Reduzir dependências desnecessárias
@@ -459,7 +471,8 @@ Skill com 70 regras de otimização de React/Next.js pela Vercel.
 
 ### P: Como valido meu código?
 
-**R**: 
+**R**:
+
 ```bash
 npm run build      # Build deve passar
 npx tsc --noEmit   # TypeScript sem erros
@@ -467,7 +480,8 @@ npx tsc --noEmit   # TypeScript sem erros
 
 ### P: Como faço um bom commit?
 
-**R**: 
+**R**:
+
 ```bash
 git commit -m "tipo: descrição clara"
 # Exemplo: "feat: adicionar página de sobre"
@@ -480,6 +494,7 @@ git commit -m "tipo: descrição clara"
 ### P: Posso mudar dependências?
 
 **R**: Preferir minimal. Adições devem ser:
+
 - Bem justificadas
 - Testadas
 - Consultar primeiro
@@ -509,13 +524,16 @@ Lições aprendidas durante a configuração do ESLint. Use este checklist para 
 ### FASE 1: PLANEJAMENTO (Antes de qualquer comando)
 
 #### ✅ 1.1 - Pesquisar Documentação Oficial
+
 - [ ] Consultar documentação oficial do Next.js
 - [ ] Consultar documentação oficial da ferramenta
 - [ ] Verificar breaking changes entre versões
 - [ ] Listar TODAS as dependências necessárias
 
 #### ✅ 1.2 - Mapear Todas as Dependências
+
 Criar tabela com cada pacote:
+
 ```
 | Pacote | Versão | Tipo | Dependência de |
 |--------|--------|------|----------------|
@@ -524,11 +542,13 @@ Criar tabela com cada pacote:
 ```
 
 #### ✅ 1.3 - Identificar Conflitos Potenciais
+
 - [ ] pkg-a quer pkg-b ^2.0
 - [ ] pkg-c quer pkg-b ^1.0
 - [ ] **Conflito identificado** → Planejar solução (--legacy-peer-deps, downgrade, etc)
 
 #### ✅ 1.4 - Listar Todos os Arquivos a Criar
+
 ```
 [ ] Arquivo 1 (descrição)
 [ ] Arquivo 2 (descrição)
@@ -536,6 +556,7 @@ Criar tabela com cada pacote:
 ```
 
 #### ✅ 1.5 - Listar Todos os Arquivos a Modificar
+
 ```
 [ ] package.json - adicionar scripts
 [ ] package.json - adicionar "type": "module"
@@ -545,7 +566,9 @@ Criar tabela com cada pacote:
 ### FASE 2: VALIDAÇÃO DO PLANO (Antes de executar)
 
 #### ✅ 2.1 - Checklist de Completude
+
 Responder SIM a todas:
+
 - [ ] Entendo por que cada dependência é necessária?
 - [ ] Identifiquei todos os conflitos de versão?
 - [ ] Tenho um plano para resolver cada conflito?
@@ -556,7 +579,9 @@ Responder SIM a todas:
 - [ ] Tenho um teste para validar cada passo?
 
 #### ✅ 2.2 - Ordem de Execução Planejada
+
 Listar passos sequenciais:
+
 ```
 1. Instalar dependência A
 2. Modificar arquivo X
@@ -566,6 +591,7 @@ Listar passos sequenciais:
 ```
 
 #### ✅ 2.3 - Teste de Validação para Cada Passo
+
 ```
 Passo 1: npm install pkg-a
 └─ Validar: npm list pkg-a | grep pkg-a
@@ -580,12 +606,15 @@ Passo 3: Criar arquivo config.js
 ### FASE 3: EXECUÇÃO COM VALIDAÇÃO
 
 #### ✅ 3.1 - Executar Um Passo Por Vez
+
 - Nunca múltiplos passos simultâneos
 - Validar cada passo imediatamente após executar
 - Se falhar, investigar antes de continuar
 
 #### ✅ 3.2 - Documentar Durante Execução
+
 Para cada ação:
+
 ```
 ## Passo N: [Nome]
 - Comando: ...
@@ -596,6 +625,7 @@ Para cada ação:
 ### FASE 4: DOCUMENTAÇÃO APÓS CONCLUSÃO
 
 #### ✅ 4.1 - Registrar Todos os Problemas Encontrados
+
 ```
 ## Problema 1: [Nome]
 - O que é?
@@ -605,6 +635,7 @@ Para cada ação:
 ```
 
 #### ✅ 4.2 - Registrar Todas as Decisões
+
 ```
 ## Decisão: Usar --legacy-peer-deps
 - Razão: Conflito entre pkg-a@^10 e pkg-b@^9
@@ -621,18 +652,21 @@ Para cada ação:
 **Se tivesse seguido o checklist**:
 
 ### FASE 1
+
 ```
 ❌ Problema detectado: "type": "module" não estava no plano
 ✅ Solução: Adicionar à lista de modificações antes de começar
 ```
 
 ### FASE 2
+
 ```
 ❌ Problema detectado: @eslint/js conflita com eslint@9
 ✅ Solução: Usar --legacy-peer-deps (identificado no plano)
 ```
 
 ### FASE 3
+
 ```
 ✅ Passo 1: Instalar ESLint → validado antes de próximo passo
 ✅ Passo 2: Modificar package.json → validado
@@ -641,6 +675,7 @@ Para cada ação:
 ```
 
 ### FASE 4
+
 ```
 ✅ Todos os problemas documentados
 ✅ Todas as soluções registradas
@@ -675,7 +710,9 @@ Este projeto usa **ESLint 9** com **eslint-config-next** seguindo a documentaç�
 ### Arquivos de Configuração
 
 #### `.eslintrc.json`
+
 Configuração compatível com `eslint-config-next` para suporte legado:
+
 ```json
 {
   "extends": "next/core-web-vitals"
@@ -683,7 +720,9 @@ Configuração compatível com `eslint-config-next` para suporte legado:
 ```
 
 #### `eslint.config.js`
+
 Configuração principal no formato ESLint 9+ (Flat Config):
+
 ```javascript
 import js from '@eslint/js';
 import typescript from 'typescript-eslint';
@@ -746,13 +785,17 @@ npx eslint app/page.tsx --no-fix
 ### Erros Conhecidos
 
 #### MODULE_TYPELESS_PACKAGE_JSON
+
 ```
 Warning: Module type of file is not specified
 ```
+
 **Solução**: Adicionar `"type": "module"` ao package.json ✅
 
 #### TypeScript Parsing Errors
+
 Se encontrar `Parsing error: Unexpected token`, verifique:
+
 - typescript-eslint está instalado
 - Parser está configurado
 - tsconfig.json é válido
@@ -777,16 +820,16 @@ Se encontrar `Parsing error: Unexpected token`, verifique:
 
 ## ✨ Resumo
 
-| Aspecto | Descrição |
-|---------|-----------|
-| **Framework** | Next.js 16.2.12 |
-| **Linguagem** | TypeScript 5 |
-| **Estilo** | Minimal, sem UI frameworks |
-| **Padrão** | Componentes React Server/Client |
-| **Skills** | vercel-react-best-practices (70 regras) |
-| **Commits** | feat/fix/refactor/perf/docs/style/chore |
+| Aspecto       | Descrição                                       |
+| ------------- | ----------------------------------------------- |
+| **Framework** | Next.js 16.2.12                                 |
+| **Linguagem** | TypeScript 5                                    |
+| **Estilo**    | Minimal, sem UI frameworks                      |
+| **Padrão**    | Componentes React Server/Client                 |
+| **Skills**    | vercel-react-best-practices (70 regras)         |
+| **Commits**   | feat/fix/refactor/perf/docs/style/chore         |
 | **Validação** | npm run build + npx tsc --noEmit + npm run lint |
-| **Linter** | ESLint 9 com Flat Config |
+| **Linter**    | ESLint 9 com Flat Config                        |
 
 ---
 
