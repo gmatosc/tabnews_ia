@@ -1,0 +1,94 @@
+name: Lint and Format Check
+
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+    types:
+      - opened
+      - synchronize
+      - reopened
+  push:
+    branches:
+      - main
+      - develop
+
+jobs:
+  lint-and-format:
+    name: ESLint and Prettier Check
+    runs-on: ubuntu-latest
+    
+    permissions:
+      contents: read
+      pull-requests: write
+
+    strategy:
+      matrix:
+        node-version:
+          - '20.x'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Run Prettier Check
+        id: prettier
+        run: npm run format:check
+        continue-on-error: true
+
+      - name: Run ESLint
+        id: eslint
+        run: npm run lint
+        continue-on-error: true
+
+      - name: Run TypeScript Check
+        id: typescript
+        run: npx tsc --noEmit
+        continue-on-error: true
+
+      - name: Run Build
+        id: build
+        run: npm run build
+        continue-on-error: true
+
+      - name: Comment PR with Results
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const prettier = ${{ steps.prettier.outcome == 'success' }};
+            const eslint = ${{ steps.eslint.outcome == 'success' }};
+            const typescript = ${{ steps.typescript.outcome == 'success' }};
+            const build = ${{ steps.build.outcome == 'success' }};
+
+            let comment = '## 📋 Quality Checks Results\n\n';
+            comment += prettier ? '✅ **Prettier**: Passed\n' : '❌ **Prettier**: Failed\n';
+            comment += eslint ? '✅ **ESLint**: Passed\n' : '❌ **ESLint**: Failed\n';
+            comment += typescript ? '✅ **TypeScript**: Passed\n' : '❌ **TypeScript**: Failed\n';
+            comment += build ? '✅ **Build**: Passed\n' : '❌ **Build**: Failed\n';
+
+            const allPassed = prettier && eslint && typescript && build;
+            comment += `\n${allPassed ? '### ✨ All checks passed!' : '### ⚠️ Some checks failed. Please fix the issues above.'}`;
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: comment
+            });
+
+      - name: Set job status
+        if: failure()
+        run: exit 1
