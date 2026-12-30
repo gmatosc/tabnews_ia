@@ -829,7 +829,9 @@ Este projeto usa **Prettier** para formatação de código automática e consist
 ### Arquivos de Configuração
 
 #### `.prettierrc.json`
+
 Configuração de estilo de código:
+
 ```json
 {
   "semi": true,
@@ -846,7 +848,9 @@ Configuração de estilo de código:
 ```
 
 #### `.prettierignore`
+
 Arquivos ignorados por Prettier:
+
 ```
 node_modules
 .next
@@ -900,9 +904,111 @@ npx prettier --write app/page.tsx
 ### Integração com IDE
 
 Para melhor experiência, configure sua IDE para:
+
 - Formatar ao salvar com Prettier
 - Mostrar erros ESLint em tempo real
 - Validar TypeScript enquanto digita
+
+---
+
+## 🪝 Configuração Husky + Lint-Staged
+
+Este projeto usa **Husky** para gerenciar Git hooks e **lint-staged** para executar linters apenas em arquivos staged.
+
+### Versões
+
+- Husky: 9.1.7
+- lint-staged: 17.7.1
+
+### Como Funciona
+
+```
+git commit
+   ↓
+Husky Hook Acionado (.husky/pre-commit)
+   ↓
+lint-staged Executa:
+   - prettier --write (formata arquivos)
+   - eslint --fix (corrige problemas fixáveis)
+   ↓
+Se sucesso → commit é concluído
+Se falha (erro não-fixável) → commit bloqueado
+```
+
+### Configuração
+
+#### `.husky/pre-commit`
+
+```bash
+#!/bin/sh
+. "$(dirname "$0")/_/husky.sh"
+
+npx lint-staged
+```
+
+#### `package.json`
+
+```json
+{
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx,json,md}": ["prettier --write", "eslint --fix"]
+  }
+}
+```
+
+### Comportamento
+
+#### ✅ Sucesso
+
+```
+⋯ Running tasks for staged files…
+    *.{js,jsx,ts,tsx,json,md} — 2 files
+      ⋯ prettier --write
+      ⋯ eslint --fix
+✔ prettier --write
+✔ eslint --fix
+✔ Done running tasks for staged files!
+```
+
+#### ❌ Falha
+
+Se houver erros não-fixáveis:
+
+- Hook reporta erro
+- Commit é bloqueado
+- Developer deve corrigir manualmente
+
+### Fluxo Recomendado
+
+```
+1. Implementar código
+   ↓
+2. npm run format (opcional - já feito no hook)
+   ↓
+3. npm run lint (verificar antes de commit)
+   ↓
+4. git add files
+   ↓
+5. git commit -m "..."
+   ↓ Husky Hook Executa
+   ↓
+6. Se sucesso → commit concluído
+   Se falha → corrigir erros e tentar novamente
+```
+
+### Teste de Validação
+
+Todos os 3 cenários foram testados em clone temporário:
+
+| Cenário                  | Resultado                    | Status     |
+| ------------------------ | ---------------------------- | ---------- |
+| Erro de Formatação       | Hook formata automaticamente | ✅ PASSADO |
+| Erro de ESLint (fixável) | Hook corrige automaticamente | ✅ PASSADO |
+| Código Correto           | Hook permite commit          | ✅ PASSADO |
+
+**Tempo de execução**: ~2-3s por arquivo
+
+Veja `HUSKY_TEST_RESULTS.md` para detalhes completos dos testes.
 
 ---
 
