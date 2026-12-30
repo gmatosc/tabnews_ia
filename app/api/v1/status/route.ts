@@ -62,7 +62,7 @@ export async function GET(): Promise<NextResponse> {
       {
         currentDateTime: new Date().toISOString(),
         database: {
-          version: 'PostgreSQL 18.0',
+          version: database.version,
           maxConnections: database.max_connections,
           openConnections: database.open_connections,
         },

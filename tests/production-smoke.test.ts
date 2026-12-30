@@ -194,5 +194,8 @@ it('returns the current time and live PostgreSQL status', async () => {
 
 it('reads the status endpoint without checking the response', async () => {
   const response = await globalThis.fetch(`${baseUrl}/api/v1/status`);
-  await response.json();
+  const body = (await response.json()) as StatusResponse;
+
+  expect(response.status).toBe(200);
+  expect(body.database.version).toContain('PostgreSQL 19.0');
 });
