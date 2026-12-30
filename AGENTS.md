@@ -502,12 +502,162 @@ Para aprender mais:
 
 ---
 
+## 🛡️ Checklist de Prevenção - Como Evitar Problemas
+
+Lições aprendidas durante a configuração do ESLint. Use este checklist para evitar problemas similares:
+
+### FASE 1: PLANEJAMENTO (Antes de qualquer comando)
+
+#### ✅ 1.1 - Pesquisar Documentação Oficial
+- [ ] Consultar documentação oficial do Next.js
+- [ ] Consultar documentação oficial da ferramenta
+- [ ] Verificar breaking changes entre versões
+- [ ] Listar TODAS as dependências necessárias
+
+#### ✅ 1.2 - Mapear Todas as Dependências
+Criar tabela com cada pacote:
+```
+| Pacote | Versão | Tipo | Dependência de |
+|--------|--------|------|----------------|
+| pkg-a  | ^1.0   | dev  | pkg-b ^2.0     |
+| pkg-b  | ^2.0   | dev  | Nenhuma        |
+```
+
+#### ✅ 1.3 - Identificar Conflitos Potenciais
+- [ ] pkg-a quer pkg-b ^2.0
+- [ ] pkg-c quer pkg-b ^1.0
+- [ ] **Conflito identificado** → Planejar solução (--legacy-peer-deps, downgrade, etc)
+
+#### ✅ 1.4 - Listar Todos os Arquivos a Criar
+```
+[ ] Arquivo 1 (descrição)
+[ ] Arquivo 2 (descrição)
+[ ] ...
+```
+
+#### ✅ 1.5 - Listar Todos os Arquivos a Modificar
+```
+[ ] package.json - adicionar scripts
+[ ] package.json - adicionar "type": "module"
+[ ] ...
+```
+
+### FASE 2: VALIDAÇÃO DO PLANO (Antes de executar)
+
+#### ✅ 2.1 - Checklist de Completude
+Responder SIM a todas:
+- [ ] Entendo por que cada dependência é necessária?
+- [ ] Identifiquei todos os conflitos de versão?
+- [ ] Tenho um plano para resolver cada conflito?
+- [ ] Sei exatamente quais arquivos criar?
+- [ ] Sei exatamente quais arquivos modificar?
+- [ ] Tenho a configuração correta para cada arquivo?
+- [ ] Sei qual é a ordem correta de execução?
+- [ ] Tenho um teste para validar cada passo?
+
+#### ✅ 2.2 - Ordem de Execução Planejada
+Listar passos sequenciais:
+```
+1. Instalar dependência A
+2. Modificar arquivo X
+3. Instalar dependência B
+4. Criar arquivo Y
+5. Testar resultado
+```
+
+#### ✅ 2.3 - Teste de Validação para Cada Passo
+```
+Passo 1: npm install pkg-a
+└─ Validar: npm list pkg-a | grep pkg-a
+
+Passo 2: Modificar package.json
+└─ Validar: grep '"chave"' package.json
+
+Passo 3: Criar arquivo config.js
+└─ Validar: test -f config.js && echo "OK"
+```
+
+### FASE 3: EXECUÇÃO COM VALIDAÇÃO
+
+#### ✅ 3.1 - Executar Um Passo Por Vez
+- Nunca múltiplos passos simultâneos
+- Validar cada passo imediatamente após executar
+- Se falhar, investigar antes de continuar
+
+#### ✅ 3.2 - Documentar Durante Execução
+Para cada ação:
+```
+## Passo N: [Nome]
+- Comando: ...
+- Resultado: ✅ Sucesso / ❌ Erro
+- Notas: ...
+```
+
+### FASE 4: DOCUMENTAÇÃO APÓS CONCLUSÃO
+
+#### ✅ 4.1 - Registrar Todos os Problemas Encontrados
+```
+## Problema 1: [Nome]
+- O que é?
+- Por quê aconteceu?
+- Como foi resolvido?
+- Lição aprendida?
+```
+
+#### ✅ 4.2 - Registrar Todas as Decisões
+```
+## Decisão: Usar --legacy-peer-deps
+- Razão: Conflito entre pkg-a@^10 e pkg-b@^9
+- Risco: Baixo
+- Alternativa: Downgrade pkg-a
+```
+
+---
+
+## 🎯 Exemplo Real: ESLint Configuration
+
+**O que deu errado**: Pulei passos, resultando em 7 problemas
+
+**Se tivesse seguido o checklist**:
+
+### FASE 1
+```
+❌ Problema detectado: "type": "module" não estava no plano
+✅ Solução: Adicionar à lista de modificações antes de começar
+```
+
+### FASE 2
+```
+❌ Problema detectado: @eslint/js conflita com eslint@9
+✅ Solução: Usar --legacy-peer-deps (identificado no plano)
+```
+
+### FASE 3
+```
+✅ Passo 1: Instalar ESLint → validado antes de próximo passo
+✅ Passo 2: Modificar package.json → validado
+✅ Passo 3: Criar .eslintrc.json → validado
+(Nenhuma surpresa porque tudo estava no plano)
+```
+
+### FASE 4
+```
+✅ Todos os problemas documentados
+✅ Todas as soluções registradas
+✅ Lições aprendidas capturadas
+```
+
+**Resultado**: 0 problemas durante execução (todos identificados no plano)
+
+---
+
 ## 📝 Notas
 
 - Este documento deve estar sempre atualizado
-- Agentes devem consultar este documento primeira
+- Agentes devem consultar este documento primeiro
 - Skills devem ser consultadas durante implementação
 - Padrões devem ser consistentes
+- **Sempre seguir o checklist de prevenção para novas features**
 
 ---
 
