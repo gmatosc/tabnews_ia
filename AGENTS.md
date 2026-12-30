@@ -299,22 +299,52 @@ perf: lazy load componente pesado
 
 ## 🔄 Fluxo de Trabalho
 
+### GitHub Flow obrigatório
+
+Todo trabalho deve partir da branch `main` atualizada. Não faça commits nem push diretamente em `main`.
+
+Antes de começar uma mudança, sincronize `main` e crie uma branch de trabalho:
+
+```bash
+git fetch origin --prune
+git switch main
+git pull --ff-only origin main
+git switch -c <tipo>/<nome-curto>
+```
+
+Faça commits na branch de trabalho, publique-a com `git push -u origin <tipo>/<nome-curto>` e abra um pull request para `main`. Aguarde os checks obrigatórios e faça o merge do PR.
+
+Depois do merge, atualize `main` e apague a branch de trabalho local e remota:
+
+```bash
+git switch main
+git pull --ff-only origin main
+git branch -d <tipo>/<nome-curto>
+git push origin --delete <tipo>/<nome-curto>
+```
+
+Não apague branches com alterações ainda não mescladas ou PRs abertos.
+
 ### Para Implementar uma Feature
 
 ```
 1. Ler este documento (AGENTS.md)
    ↓
-2. Consultar .agents/skills/vercel-react-best-practices/REFERENCE.md
+2. Sincronizar `main` e criar uma branch de trabalho conforme GitHub Flow
    ↓
-3. Criar/modificar componentes em app/
+3. Consultar .agents/skills/vercel-react-best-practices/REFERENCE.md
    ↓
-4. Validar tipos: npx tsc --noEmit
+4. Criar/modificar componentes em app/
    ↓
-5. Build: npm run build
+5. Validar tipos: npx tsc --noEmit
    ↓
-6. Commit: git commit -m "feat: descrição"
+6. Build: npm run build
    ↓
-7. Push: git push origin main
+7. Commit na branch de trabalho: git commit -m "feat: descrição"
+   ↓
+8. Push da branch e abertura do PR para main
+   ↓
+9. Após os checks, fazer merge e apagar as branches local e remota
 ```
 
 ### Para Revisar Código
@@ -423,7 +453,7 @@ Skill com 70 regras de otimização de React/Next.js pela Vercel.
 - [ ] Verificou mudanças: `git diff`
 - [ ] Commit está correto: `git log -1`
 - [ ] Branch está atualizado
-- [ ] Pronto para push: `git push origin main`
+- [ ] Pronto para push da branch de trabalho: `git push -u origin <tipo>/<nome-curto>`
 
 ---
 
