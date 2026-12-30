@@ -1012,6 +1012,186 @@ Veja `HUSKY_TEST_RESULTS.md` para detalhes completos dos testes.
 
 ---
 
+## 🔄 Configuração GitHub Actions
+
+Este projeto usa **GitHub Actions** para executar verificações automáticas de code quality em pull requests e pushes.
+
+### Versões
+
+- GitHub Actions: v4 (checkout, setup-node, github-script)
+- Node: 20.x (ubuntu-latest)
+
+### Como Funciona
+
+```
+PR aberto/atualizado OU push para main/develop
+   ↓
+GitHub Actions Workflow Acionado
+   ↓
+Executa em paralelo:
+   - Prettier Check
+   - ESLint
+   - TypeScript Type Check
+   - Build
+   ↓
+Se for PR: Comenta resultados em formato de tabela
+   ↓
+Se qualquer check falhar → Job status = failed
+```
+
+### Arquivos de Configuração
+
+#### `.github/workflows/lint-and-format.yml`
+
+Configuração do workflow GitHub Actions:
+
+```yaml
+name: Lint and Format Check
+
+on:
+  pull_request:
+    branches:
+      - main
+      - develop
+  push:
+    branches:
+      - main
+      - develop
+
+jobs:
+  lint-and-format:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+
+      - name: Run Prettier Check
+        run: npm run format:check
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run TypeScript Check
+        run: npx tsc --noEmit
+
+      - name: Run Build
+        run: npm run build
+
+      - name: Comment PR with Results
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        (comenta tabela com resultados)
+```
+
+### Resultado no PR
+
+Quando um PR é aberto, o workflow comenta automaticamente:
+
+```
+## 📋 Quality Checks Results
+
+✅ **Prettier**: Passed
+✅ **ESLint**: Passed
+✅ **TypeScript**: Passed
+✅ **Build**: Passed
+
+### ✨ All checks passed!
+```
+
+Ou se houver erros:
+
+```
+## 📋 Quality Checks Results
+
+❌ **Prettier**: Failed
+❌ **ESLint**: Failed
+✅ **TypeScript**: Passed
+✅ **Build**: Passed
+
+### ⚠️ Some checks failed. Please fix the issues above.
+```
+
+### Triggers
+
+#### Pull Request
+
+- Branches: `main`, `develop`
+- Eventos: `opened`, `synchronize`, `reopened`
+- Comenta resultados no PR
+
+#### Push
+
+- Branches: `main`, `develop`
+- Não comenta (apenas executa)
+- Job falha se algum check falhar
+
+### Fluxo de Trabalho com GitHub Actions
+
+```
+1. Implementar código
+   ↓
+2. npm run lint (verificar localmente)
+   ↓
+3. npm run format (formatar)
+   ↓
+4. git commit (Husky valida)
+   ↓
+5. git push
+   ↓
+   Se for PR → GitHub Actions comenta resultados
+   Se for push em main → GitHub Actions valida
+```
+
+### Teste de Validação
+
+Teste realizado em PR #1 (`test/workflow-validation`):
+
+| Check      | Status | Tempo |
+| ---------- | ------ | ----- |
+| Checkout   | ✅     | <5s   |
+| Setup Node | ✅     | ~10s  |
+| Install    | ✅     | ~15s  |
+| Prettier   | ✅/❌  | ~5s   |
+| ESLint     | ✅/❌  | ~5s   |
+| TypeScript | ✅     | ~10s  |
+| Build      | ✅     | ~30s  |
+| **Total**  | -      | ~80s  |
+
+**Resultado**: Workflow executou com sucesso e comentou resultados no PR ✅
+
+### Como Desabilitar Checks Temporariamente
+
+Se precisar contornar temporariamente (NÃO recomendado):
+
+```bash
+# Pular pre-commit hook (apenas Husky local)
+git commit --no-verify
+
+# Pular GitHub Actions (não é possível, design proposital)
+# Use: corrigir o código ou abrir issue se for necessário
+```
+
+### Monitoramento
+
+- Ver histórico: https://github.com/gmatosc/tabnews_ia/actions
+- Ver PR checks: Aba "Checks" do PR
+- Logs detalhados: Clique em "Details" próximo ao check
+
+---
+
 ## ✨ Resumo
 
 | Aspecto       | Descrição                                       |
